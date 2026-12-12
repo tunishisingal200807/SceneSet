@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SceneSet — Native Java Swing Desktop Preview</title>
+    <meta name="description" content="Live interactive viewport of the SceneSet Java 17 Swing + SQLite + Maven desktop application." />
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        height: 100%;
+        background: #020617;
+        color: #f8fafc;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        overflow: hidden;
+      }
+      .shell {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 16px;
+        background: #0b1120;
+        border-bottom: 1px solid #24304a;
+        flex-shrink: 0;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .badge {
+        background: rgba(163, 230, 53, 0.14);
+        color: #a3e635;
+        border: 1px solid rgba(163, 230, 53, 0.35);
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 6px;
+        letter-spacing: 0.04em;
+      }
+      .title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #f8fafc;
+      }
+      .sub {
+        font-size: 12px;
+        color: #94a3b8;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      button, a.btn {
+        appearance: none;
+        border: 1px solid #334155;
+        background: #141d31;
+        color: #e2e8f0;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 6px 11px;
+        border-radius: 7px;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+      button:hover, a.btn:hover { background: #1e293b; border-color: #64748b; }
+      a.btn-lime {
+        background: #a3e635;
+        color: #090e1a;
+        border-color: #84cc16;
+      }
+      a.btn-lime:hover { background: #bef264; }
+      .screenbar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 16px;
+        background: #0f172a;
+        border-bottom: 1px solid #1e293b;
+        overflow-x: auto;
+        flex-shrink: 0;
+      }
+      .screen-btn.active {
+        background: rgba(99, 102, 241, 0.25);
+        border-color: #818cf8;
+        color: #a3e635;
+      }
+      .viewport {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+        background: #020617;
+        min-height: 0;
+        position: relative;
+      }
+      .swing-window {
+        max-width: 100%;
+        max-height: 100%;
+        aspect-ratio: 1360 / 860;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid #334155;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+        background: #020617;
+        position: relative;
+      }
+      #swingFrame {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        cursor: pointer;
+        user-select: none;
+      }
+      .overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(2, 6, 23, 0.85);
+        color: #cbd5e1;
+        font-size: 14px;
+      }
+      .hint-input {
+        width: 210px;
+        background: #090e1c;
+        border: 1px solid #334155;
+        color: #f8fafc;
+        border-radius: 6px;
+        padding: 5px 9px;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="topbar">
+        <div class="brand">
+          <span class="badge">JAVA 17 · SWING · SQLITE · MAVEN</span>
+          <div>
+            <div class="title">SceneSet Desktop GUI (Live Xvfb Window)</div>
+            <div class="sub" id="statusText">Connecting to com.sceneset.Main...</div>
+          </div>
+        </div>
+        <div class="actions">
+          <input id="typeInput" class="hint-input" type="text" placeholder="Type text into focused Swing field + Enter" />
+          <button id="sendTextBtn" type="button">Send Text</button>
+          <button id="refreshBtn" type="button">Refresh</button>
+          <a class="btn btn-lime" href="/api/download-java-zip">Download Java Project Only (.zip)</a>
+        </div>
+      </div>
+
+      <div class="screenbar" id="screenBar">
+        <button class="screen-btn" data-screen="DASHBOARD">1. Dashboard</button>
+        <button class="screen-btn" data-screen="CREATE">2. Create Outing</button>
+        <button class="screen-btn" data-screen="RECOMMENDATIONS">3. Smart Plan Matcher</button>
+        <button class="screen-btn" data-screen="COMPARE">4. Compare &amp; Vote</button>
+        <button class="screen-btn" data-screen="EXPENSES">5. Expense Breakdown</button>
+        <button class="screen-btn" data-screen="ACTUALS">6. Actual Expenses</button>
+        <button class="screen-btn" data-screen="ADAPTIVE">7. Adaptive Learning</button>
+        <button class="screen-btn" data-screen="ANALYTICS">8. Analytics (Java2D)</button>
+        <button class="screen-btn" data-screen="SAVED">9. Archive</button>
+        <button class="screen-btn" data-screen="CATALOGUE">10. Places &amp; Settings</button>
+      </div>
+
+      <div class="viewport">
+        <div class="swing-window">
+          <img id="swingFrame" alt="SceneSet Java Swing MainFrame" width="1360" height="860" />
+          <div id="loadingOverlay" class="overlay">Launching native Java Swing window inside Xvfb...</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const FRAME_W = 1360;
+      const FRAME_H = 860;
+      const img = document.getElementById('swingFrame');
+      const overlay = document.getElementById('loadingOverlay');
+      const statusText = document.getElementById('statusText');
+      const screenButtons = Array.from(document.querySelectorAll('.screen-btn'));
+      const typeInput = document.getElementById('typeInput');
+
+      let busy = false;
+
+      async function refreshFrame() {
+        try {
+          const stRes = await fetch('/api/swing/status');
+          if (!stRes.ok) {
+            overlay.style.display = 'flex';
+            statusText.textContent = 'Booting JVM & Java Swing MainFrame...';
+            return;
+          }
+          const st = await stRes.json();
+          statusText.textContent = `Screen: ${st.currentScreen} · Live Places API: ${st.livePlacesReady ? 'Ready' : 'Catalogue Mode'} · Click directly inside Swing GUI`;
+          screenButtons.forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.screen === st.currentScreen);
+          });
+
+          const frameUrl = `/api/swing/frame.png?t=${Date.now()}`;
+          await new Promise((resolve, reject) => {
+            const tmp = new Image();
+            tmp.onload = () => {
+              img.src = frameUrl;
+              overlay.style.display = 'none';
+              resolve();
+            };
+            tmp.onerror = reject;
+            tmp.src = frameUrl;
+          });
+        } catch (err) {
+          overlay.style.display = 'flex';
+          statusText.textContent = 'Waiting for Java Swing preview server...';
+        }
+      }
+
+      screenButtons.forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (busy) return;
+          busy = true;
+          try {
+            await fetch(`/api/swing/switch?screen=${encodeURIComponent(btn.dataset.screen)}`, { method: 'POST' });
+            await refreshFrame();
+          } finally {
+            busy = false;
+          }
+        });
+      });
+
+      img.addEventListener('click', async (ev) => {
+        if (busy) return;
+        const rect = img.getBoundingClientRect();
+        const x = Math.round(((ev.clientX - rect.left) / rect.width) * FRAME_W);
+        const y = Math.round(((ev.clientY - rect.top) / rect.height) * FRAME_H);
+        busy = true;
+        try {
+          await fetch(`/api/swing/click?x=${x}&y=${y}`, { method: 'POST' });
+          await refreshFrame();
+        } finally {
+          busy = false;
+        }
+      });
+
+      img.addEventListener('wheel', async (ev) => {
+        ev.preventDefault();
+        if (busy) return;
+        const rect = img.getBoundingClientRect();
+        const x = Math.round(((ev.clientX - rect.left) / rect.width) * FRAME_W);
+        const y = Math.round(((ev.clientY - rect.top) / rect.height) * FRAME_H);
+        const delta = ev.deltaY > 0 ? 3 : -3;
+        busy = true;
+        try {
+          await fetch(`/api/swing/scroll?x=${x}&y=${y}&delta=${delta}`, { method: 'POST' });
+          await refreshFrame();
+        } finally {
+          busy = false;
+        }
+      }, { passive: false });
+
+      async function sendTypedText(replace = false) {
+        const val = typeInput.value;
+        if (!val) return;
+        await fetch(`/api/swing/type?text=${encodeURIComponent(val)}&replace=${replace}`, { method: 'POST' });
+        typeInput.value = '';
+        await refreshFrame();
+      }
+
+      document.getElementById('sendTextBtn').addEventListener('click', () => sendTypedText(true));
+      typeInput.addEventListener('keydown', async (ev) => {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          await sendTypedText(true);
+        }
+      });
+      document.getElementById('refreshBtn').addEventListener('click', refreshFrame);
+
+      refreshFrame();
+      setInterval(() => {
+        if (!busy) refreshFrame();
+      }, 2200);
+    </script>
+  </body>
+</html>
